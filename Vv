@@ -1,0 +1,44 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- CẤU HÌNH: Thay đổi tên thư mục chứa cây tại đây
+local GARDEN_FOLDER_NAME = "Gardens" 
+local MAX_DISTANCE = 250 -- Khoảng cách (studs) để bắt đầu xóa vật thể khỏi tầm nhìn
+
+local function optimizePerformance()
+    local gardens = Workspace:FindFirstChild(GARDEN_FOLDER_NAME)
+    if not gardens then return end
+
+    local character = LocalPlayer.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+    local myPos = character.HumanoidRootPart.Position
+
+    for _, garden in pairs(gardens:GetChildren()) do
+        -- Chỉ xóa vườn của người khác
+        if garden.Name ~= LocalPlayer.Name then
+            local dist = (garden:GetPivot().Position - myPos).Magnitude
+            
+            -- Nếu ở quá xa, cho Parent = nil (giúp giải phóng bộ nhớ ngay lập tức)
+            if dist > MAX_DISTANCE then
+                if garden.Parent ~= nil then
+                    garden.Parent = nil 
+                end
+            else
+                -- Nếu tiến lại gần, trả lại vào Workspace để nhìn thấy
+                if garden.Parent == nil then
+                    garden.Parent = gardens
+                end
+            end
+        end
+    end
+end
+
+-- Chạy vòng lặp tối ưu hóa mỗi 2 giây để tránh chiếm dụng CPU
+task.spawn(function()
+    while true do
+        optimizePerformance()
+        task.wait(2) 
+    end
+end)
