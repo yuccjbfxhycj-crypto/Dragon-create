@@ -1,0 +1,56 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Tạo GUI
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui or LocalPlayer.PlayerGui)
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 150, 0, 50)
+Frame.Position = UDim2.new(0.5, -75, 0.8, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.Active = true
+Frame.Draggable = true -- Cho phép kéo thả cửa sổ
+
+local ToggleButton = Instance.new("TextButton", Frame)
+ToggleButton.Size = UDim2.new(1, 0, 1, 0)
+ToggleButton.Text = "Status: OFF"
+ToggleButton.TextColor3 = Color3.new(1, 1, 1)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+
+-- Logic ẩn/hiện
+local isEnabled = false
+
+local function updateGardens()
+    -- Thay 'Gardens' bằng tên thư mục chứa vườn trong game bạn chơi
+    local folder = Workspace:FindFirstChild("Gardens") 
+    if not folder then return end
+    
+    for _, garden in pairs(folder:GetChildren()) do
+        if garden.Name ~= LocalPlayer.Name then
+            for _, item in pairs(garden:GetDescendants()) do
+                if item:IsA("BasePart") or item:IsA("Decal") then
+                    item.Transparency = isEnabled and 1 or 0
+                end
+            end
+        end
+    end
+end
+
+-- Sự kiện nhấn nút
+ToggleButton.MouseButton1Click:Connect(function()
+    isEnabled = not isEnabled
+    ToggleButton.Text = isEnabled and "Status: ON (Hidden)" or "Status: OFF (Visible)"
+    ToggleButton.BackgroundColor3 = isEnabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+    updateGardens()
+end)
+
+-- Tự động cập nhật khi có cây mới được spawn (phòng trường hợp người khác trồng thêm)
+Workspace.DescendantAdded:Connect(function(descendant)
+    if isEnabled and descendant:IsA("BasePart") then
+        local parent = descendant:FindFirstAncestor("Gardens")
+        if parent and parent.Name ~= LocalPlayer.Name then
+            descendant.Transparency = 1
+        end
+    end
+end)
